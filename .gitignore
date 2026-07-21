@@ -1,0 +1,19 @@
+# Arduino / PlatformIO
+.pio/
+.vscode/
+build/
+*.hex
+*.bin
+*.elf
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+*.swp
+*~
+
+# Secrets (never commit real WiFi credentials)
+secrets.h
+credentials.h

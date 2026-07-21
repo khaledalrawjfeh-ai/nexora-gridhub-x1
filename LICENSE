@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 khaledalrawjfeh-ai
+Copyright (c) 2026 Nexora GridHub X1 Project
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Note: this repository also involves physical hardware that connects to mains-
+adjacent electricity during later development phases. The MIT license covers
+the code and documentation only and provides no warranty regarding electrical
+safety. Anyone building this project is responsible for their own electrical
+safety practices — see docs/risk-register.md before wiring anything.
