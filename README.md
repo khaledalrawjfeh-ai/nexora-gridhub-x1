@@ -18,6 +18,27 @@
 
 ---
 
+## Engineering Status
+
+```text
+Project Phase:      Phase 0 (Proof of Concept)
+Hardware Validation: Not Completed (0/7 steps — see 03_Hardware/HardwareValidationPlan.md)
+AI / ML:             Not Implemented
+Target Platform:     ESP32-S3
+
+Primary Focus:
+  • Embedded Systems
+  • Digital Signal Processing
+  • Active Impedance Spectroscopy
+  • Non-Intrusive Load Monitoring (NILM)
+
+Current Status:
+  Architecture and firmware are fully documented and simulation-tested.
+  Experimental validation on physical hardware is planned for the next phase.
+```
+
+---
+
 ## 30-Second Summary
 
 | | |
@@ -63,8 +84,15 @@ Real problems solved (or explicitly documented as open) while building this:
 - **Single-file firmware, deliberately not over-engineered:** no RTOS task separation was added for a 351-line Phase-0 firmware — documented as an explicit, justified trade-off rather than an oversight, in [`04_Firmware/Scheduler.md`](04_Firmware/Scheduler.md).
 - **Open challenge, honestly unresolved:** whether Active Impedance Spectroscopy can actually discriminate between real, similar household appliances — this is the project's central unanswered engineering question, not yet testable without real hardware.
 
-![Architecture Diagram](docs/assets/architecture-diagram.png)
-*Diagram not yet created — placeholder. Full written architecture: [`02_Architecture/`](02_Architecture/README.md)*
+## Architecture
+
+```mermaid
+graph TD
+    A[Edge Layer<br/>ESP32-S3 + AIS Circuit] -->|HTTPS/local| B[Gateway Layer<br/>Cloud Function - Designed only]
+    B --> C[Cloud Layer<br/>Firestore + Realtime DB - Designed only]
+    C --> D[Application Layer<br/>Dashboard - implemented locally in Phase 0]
+```
+*Edge Layer: implemented. Gateway/Cloud Layers: designed on paper only (Phase 1+), not built. Full detail: [`02_Architecture/SystemArchitecture.md`](02_Architecture/SystemArchitecture.md)*
 
 ```
 [Home AC Line] → [Injection Circuit + AD9833] → [ZMPT101B / SCT-013 sensing]
@@ -72,13 +100,50 @@ Real problems solved (or explicitly documented as open) while building this:
        → [REST API] → [Browser Dashboard, polled every 1.6s]
 ```
 
-### Signal Flow
-![Signal Flow Diagram](docs/assets/signal-flow.png)
-*Placeholder — full data-flow spec: [`02_Architecture/DataFlow.md`](02_Architecture/DataFlow.md)*
+### Hardware Block Diagram
+```mermaid
+graph TD
+    A[AD9833<br/>generates 0.6Vpp @ 10-100kHz] --> B[MCP6022 + RC Filter<br/>x4.3 gain + filtering]
+    B --> C[Injection Resistor<br/>limits max current]
+    C --> D[Circuit Under Test<br/>the wire / appliance]
+    D --> E[ZMPT101B<br/>voltage sensing]
+    D --> F[SCT-013 + Bias Network<br/>current sensing]
+    E --> G[ESP32-S3 ADC]
+    F --> G
+    G --> H[Goertzel + Complex Division<br/>impedance calculation]
+```
+*Every component value (gain, cutoff, resistor/capacitor values) is calculated and justified in [`docs/bom-verified.md`](docs/bom-verified.md). Status: Verified by Mathematics/Datasheet — **Needs Experimental Validation** on real hardware. Full detail: [`02_Architecture/BlockDiagram.md`](02_Architecture/BlockDiagram.md)*
 
-### Firmware Flowchart
-![Firmware Flowchart](docs/assets/firmware-flowchart.png)
-*Placeholder — full firmware architecture: [`04_Firmware/FirmwareArchitecture.md`](04_Firmware/FirmwareArchitecture.md)*
+### Signal Flow
+```mermaid
+flowchart LR
+    A[ADC raw samples V and I] --> B[DC bias removal]
+    B --> C[Goertzel per sweep frequency]
+    C --> D[Complex division]
+    D --> E[Fingerprint vector]
+    E --> F{Match vs. saved references}
+    F -->|match| G[identified: device name]
+    F -->|no match| H[identified: unknown]
+    G --> I[JSON via /api/spectrum]
+    H --> I
+    I --> J[Live dashboard render]
+```
+*DSP steps (A–D): implemented and simulation-tested. JSON/Dashboard steps (I, J): implemented in source code, but not experimentally validated through the real REST API endpoints. Full detail: [`02_Architecture/DataFlow.md`](02_Architecture/DataFlow.md)*
+
+### Firmware Component Diagram
+```mermaid
+graph TD
+    A[WiFi Manager<br/>connectWiFi] --> B[WebServer<br/>routes: / , /api/*]
+    B --> C[Sweep Engine<br/>runSweep]
+    C --> D[AD9833 Driver<br/>ad9833SetFrequency]
+    C --> E[ADC Sampler<br/>sampleVI]
+    C --> F[Goertzel Module]
+    F --> G[Complex Division]
+    G --> H[Fingerprint Matcher<br/>identifyDevice]
+    H --> I[Device Storage<br/>RAM array]
+    B --> J[JSON Builder<br/>ArduinoJson / DynamicJsonDocument]
+```
+*Every node above is a real function in [`firmware/nexora_poc_firmware.ino`](firmware/nexora_poc_firmware.ino) — no hypothetical modules. Single-file structure is an intentional Phase-0 decision, not an oversight: [`02_Architecture/DesignPrinciples.md`](02_Architecture/DesignPrinciples.md). Full detail: [`04_Firmware/FirmwareArchitecture.md`](04_Firmware/FirmwareArchitecture.md)*
 
 ---
 
@@ -87,9 +152,6 @@ Single-channel analog front-end: AD9833 DDS signal generator → op-amp injectio
 
 ![PCB Render](docs/assets/pcb-render.png)
 *Placeholder — no PCB has been fabricated yet (breadboard/protoboard stage). Full spec: [`03_Hardware/HardwareDesign.md`](03_Hardware/HardwareDesign.md)*
-
-![Hardware Block Diagram](docs/assets/hardware-block-diagram.png)
-*Placeholder — full block diagram: [`02_Architecture/BlockDiagram.md`](02_Architecture/BlockDiagram.md)*
 
 ## Firmware Overview
 Single-file Arduino/C++ firmware (`firmware/nexora_poc_firmware.ino`) covering: AD9833 SPI driver, ADC round-robin sampling, Goertzel DSP, complex impedance math, fingerprint storage/matching, and a `WebServer`-based REST API. No RTOS task separation, no OTA, no auth — all explicit, documented Phase-0 scope decisions, not oversights. Full detail: [`04_Firmware/`](04_Firmware/FirmwareArchitecture.md).
@@ -106,9 +168,6 @@ Single self-contained HTML/CSS/vanilla-JS page (`firmware/data/dashboard.html`),
 ---
 
 ## Repository Structure
-
-![Repository Structure Diagram](docs/assets/repo-structure.png)
-*Placeholder — text tree below is authoritative*
 
 <details>
 <summary>Click to expand full repository tree</summary>
@@ -168,8 +227,16 @@ Full cross-folder rollup: [`08_Project_Management/ProjectStatus.md`](08_Project_
 > That last question is the entire point of this project, and can only be answered by real-hardware testing — this is a natural limit of any physical measurement system, not a planning gap.
 
 ### Testing Results
-![Testing Results](docs/assets/testing-results.png)
-*Placeholder — full test evidence: [`docs/testing-summary.md`](docs/testing-summary.md) and [`06_Testing/TestCases.md`](06_Testing/TestCases.md)*
+
+| Test | Method | Result |
+|---|---|---|
+| DSP self-test (Goertzel + complex division) | Wokwi simulation | ✅ 3/3 cases passed — resistive (0.0°), inductive (89.1° vs. 90.0° expected), capacitive (-90.9° vs. -90.0° expected); deviation attributed to Goertzel scalloping loss |
+| WiFi connection | Wokwi simulation | ✅ Passed — IP address and RSSI read correctly |
+| WebServer routing | Wokwi simulation (mock routes, not the real REST API) | ✅ Passed — WiFi connected, all registered mock routes responded |
+| Real REST API endpoints (`/api/spectrum`, `/api/calibrate`, etc.) | — | ⏳ Needs Experimental Validation — not yet tested, simulated or real |
+| Real appliance identification | — | ⏳ Needs Experimental Validation — the project's central open question |
+
+Full evidence: [`docs/testing-summary.md`](docs/testing-summary.md) and [`06_Testing/TestCases.md`](06_Testing/TestCases.md)
 
 ### Explicitly Not Yet Proven
 - AIS discrimination accuracy between real, similar appliances — **Needs Experimental Validation**
