@@ -1,6 +1,6 @@
 **Purpose:** عرض وحدات الفيرموير البرمجية الفعلية وعلاقاتها — لا الدائرة، بل الكود.
 
-**Description:** Component Diagram لملف `firmware/nexora_poc_firmware.ino` الحقيقي.
+**Description:** Component Diagram لملف [firmware/nexora_poc_firmware.ino](../firmware/nexora_poc_firmware.ino) الحقيقي.
 
 **Technical Details:**
 
@@ -14,14 +14,14 @@ graph TD
     F --> G[Complex Division]
     G --> H[Fingerprint Matcher<br/>identifyDevice]
     H --> I[Device Storage<br/>RAM array]
-    B --> J[JSON Builder<br/>manual string building]
+    B --> J[JSON Builder<br/>ArduinoJson / DynamicJsonDocument]
 ```
 
-كل وحدة أعلاه = دالة أو مجموعة دوال حقيقية موجودة بـ`firmware/nexora_poc_firmware.ino` — لا وحدة افتراضية.
+كل وحدة أعلاه = دالة أو مجموعة دوال حقيقية موجودة بـ[firmware/nexora_poc_firmware.ino](../firmware/nexora_poc_firmware.ino) — لا وحدة افتراضية.
 
-**Dependencies:** `firmware/nexora_poc_firmware.ino`.
+**Dependencies:** [firmware/nexora_poc_firmware.ino](../firmware/nexora_poc_firmware.ino).
 
-**Limitations:** لا فصل ملفات فعلي بين الوحدات (كل شي بملف .ino واحد) — قرار مقصود لتبسيط الرفع على Wokwi/Arduino IDE، موثّق بـ`02_Architecture/DesignPrinciples.md`.
+**Limitations:** لا فصل ملفات فعلي بين الوحدات (كل شي بملف .ino واحد) — قرار مقصود لتبسيط الرفع على Wokwi/Arduino IDE، موثّق بـ[02_Architecture/DesignPrinciples.md](DesignPrinciples.md).
 
 **Notes:** لو انتقل المشروع لـPlatformIO بجدية أكبر لاحقاً، هذا التقسيم المنطقي جاهز ليصير تقسيم ملفات فعلي (.h/.cpp منفصلة).
 
@@ -31,4 +31,4 @@ graph TD
 
 **Last Update:** بعد نسخة الفيرموير الحقيقية النهائية.
 
-**References:** `firmware/nexora_poc_firmware.ino`.
+**References:** [firmware/nexora_poc_firmware.ino](../firmware/nexora_poc_firmware.ino).
